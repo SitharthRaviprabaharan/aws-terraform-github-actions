@@ -2,6 +2,59 @@
 
 This repository deploys a small Nginx web server in `ap-south-1`. Terraform uses reusable network and compute modules, an S3 remote state backend with native S3 lock files, and a GitHub Actions plan/approval/apply pipeline. No AWS credentials are stored in this repository.
 
+
+## Architecture
+
+The following diagram illustrates the end-to-end infrastructure deployment and CI/CD workflow.
+
+```mermaid
+flowchart TB
+    DEV["Developer"] --> REPO["GitHub Repository"]
+
+    subgraph CI["GitHub Actions CI/CD"]
+        PLAN["Format / Init / Validate / Plan"]
+        ARTIFACT["Upload Plan Artifact"]
+        APPROVAL["Production Approval"]
+        APPLY["Terraform Apply"]
+        OUTPUT["Outputs and Validation"]
+
+        PLAN --> ARTIFACT --> APPROVAL --> APPLY --> OUTPUT
+    end
+
+    REPO --> PLAN
+
+    subgraph AWS["AWS Cloud - ap-south-1"]
+        STATE[("S3 Remote State Bucket")]
+        subgraph VPC["VPC - 10.0.0.0/16"]
+            IGW["Internet Gateway"]
+            RT["Public Route Table"]
+            SG["Security Group - HTTP 80"]
+            EC2["EC2 - t3.micro"]
+            NGINX["Nginx Web Server"]
+            SUBNET2["Second Public Subnet"]
+
+            RT --> IGW
+            RT --> SG
+            SG --> EC2
+            EC2 --> NGINX
+        end
+
+        EIP["Elastic IP - 3.7.142.242"]
+        APP[("S3 Application Bucket")]
+        IAM["EC2 IAM Role / Instance Profile"]
+
+        EIP --> EC2
+        IAM -.-> EC2
+        IAM -.-> APP
+    end
+
+    APPLY --> STATE
+    OUTPUT --> WEBSITE["Live Website"]
+    USER["Internet User"] --> EIP
+    NGINX --> WEBSITE
+```
+
+
 ## Repository layout
 
 ```text
