@@ -9,13 +9,25 @@ resource "aws_iam_role" "ec2" {
     Statement = [{ Effect = "Allow", Principal = { Service = "ec2.amazonaws.com" }, Action = "sts:AssumeRole" }]
   })
 }
-
 resource "aws_iam_role_policy" "bucket_read" {
   name = "${var.name}-bucket-read"
   role = aws_iam_role.ec2.id
+
   policy = jsonencode({
-    Version   = "2012-10-17"
-    Statement = [{ Effect = "Allow", Action = ["s3:GetObject", "s3:ListBucket"], Resource = [var.s3_bucket_arn, "${var.s3_bucket_arn}/*"] }]
+    Version = "2012-10-17"
+
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["s3:ListBucket"]
+        Resource = var.s3_bucket_arn
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["s3:GetObject"]
+        Resource = "${var.s3_bucket_arn}/*"
+      }
+    ]
   })
 }
 
